@@ -60,11 +60,13 @@ const grp=r=>!r.d?'日付なし':r.d<today?'期限切れ':r.d===today?'今日':'
 const rems=()=>(D?D.rem:[]).filter(r=>!HID[key(r)]);let TL=[];
 function tasks(){if(!D){$('tl').innerHTML='<p class="gp">読み込んでいます</p>';return}const all=rems(),tm1=ad(today,1);TL=all.filter(r=>!r.d||r.d<=tm1);TL=TL.filter(r=>r.d).concat(TL.filter(r=>!r.d));let g='',h='',wk='';
 const row=(r,i)=>{const k=grp(r);let x='';if(k!==g){g=k;x=`<div class="gp ${g==='期限切れ'?'l':''}">${g}</div>`}return x+`<div class="t" data-i="${i}" style="--c:${col(r.c)}"><button class="k" aria-label="完了にする：${esc(r.n)}"><i></i></button><button class="o"><time class="n">${g==='期限切れ'?md(r.d):r.t}</time><span>${esc(r.n)}</span></button></div>`};
-TL.forEach((r,i)=>{if(r.d)h+=row(r,i)});
-for(let n=2;n<=6;n++){const s=ad(today,n),e=(D.ev||[]).filter(x=>x.d===s&&!hol(x)).length,t=all.filter(x=>x.d===s).length;wk+=`<button class="o wk" data-d="${s}"><time class="n">${md(s)}（${wd(s)}）</time><span>${e||t?`予定 <b>${e}</b>・やること <b>${t}</b>`:'なし'}</span></button>`}
-let nd='';g='';TL.forEach((r,i)=>{if(!r.d)nd+=row(r,i)});
-const el=$('tl');el.innerHTML=(h||`<p class="gp">${D.at?'今日・明日のやることは終わりました':'Macからまだ届いていません'}</p>`)+`<div id="wk"><div class="gp">今週のこの先</div>${wk}</div>`+nd;
-const w=$('wk');while(el.scrollHeight>el.clientHeight+1&&w.querySelector('.wk'))w.lastElementChild.remove();if(!w.querySelector('.wk'))w.remove();
+const sum=(s,lb)=>{const e=(D.ev||[]).filter(x=>x.d===s&&!hol(x)).length,t=all.filter(x=>x.d===s).length;return`<button class="o wk" data-d="${s}"><time class="n">${lb}</time><span>${e||t?`予定 <b>${e}</b>・やること <b>${t}</b>`:'なし'}</span></button>`};
+for(let n=2;n<=6;n++){const s=ad(today,n);wk+=sum(s,md(s)+'（'+wd(s)+'）')}
+let nd='';TL.forEach((r,i)=>{if(!r.d)nd+=row(r,i)});
+const el=$('tl'),put=short=>{g='';h='';TL.forEach((r,i)=>{if(r.d&&!(short&&r.d===tm1))h+=row(r,i)});const w2=(short?sum(tm1,'明日 '+md(tm1)):'')+wk;g='';el.innerHTML=(h||`<p class="gp">${D.at?'今日のやることは終わりました':'Macからまだ届いていません'}</p>`)+`<div id="wk"><div class="gp">今週のこの先</div>${w2}</div>`+nd};
+const fit=()=>el.scrollHeight<=el.clientHeight+1;
+put(false);if(!fit()&&all.some(r=>r.d===tm1))put(true);
+const w=$('wk');while(!fit()&&w.querySelectorAll('.wk').length>(all.some(r=>r.d===tm1)&&w.querySelector('.wk').dataset.d===tm1?1:0))w.lastElementChild.remove();if(!w.querySelector('.wk'))w.remove();
 $('ct').textContent=`期限切れ ${all.filter(r=>r.d&&r.d<today).length}・今日 ${all.filter(r=>r.d===today).length}`}
 function done(r,el){const k=key(r);if(HID[k])return;cls();const o=HID[k]={at:Date.now(),ok:false};if(el)el.classList.add('x');setTimeout(tasks,560);const back=m=>{if(HID[k]===o)delete HID[k];tasks();if(m)toast(m)};
 const p=api('check',k).then(x=>{if(!x.ok)throw new Error(x.error||'');o.ok=true;return true}).catch(e=>{back(e.message&&e.message!=='auth'&&/たまって/.test(e.message)?e.message:'送れませんでした。もう一度チェックしてください');return false});
